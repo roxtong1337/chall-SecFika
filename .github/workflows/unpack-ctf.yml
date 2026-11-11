@@ -1,0 +1,33 @@
+name: Extract SecFika challenge sources
+on:
+  push:
+    paths:
+      - '.github/workflows/unpack-ctf.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Extract challenge folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f SecFika-Web-CTF.zip
+          mkdir -p "$RUNNER_TEMP/secfika"
+          unzip -q SecFika-Web-CTF.zip -d "$RUNNER_TEMP/secfika"
+          src="$RUNNER_TEMP/secfika/SecFika-Web-CTF"
+          test -f "$src/challenges/01-orbit-cmd/Dockerfile"
+          test -f "$src/challenges/02-papertrail-lfi/Dockerfile"
+          cp -a "$src/challenges" .
+          git add challenges/
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Extract challenge sources from archive'
+            git push
+          fi

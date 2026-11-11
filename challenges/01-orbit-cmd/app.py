@@ -1,15 +1,41 @@
 #!/usr/bin/env python3
-"""Intentionally vulnerable sandbox challenge. DO NOT expose outside an isolated lab."""
+"""ORBIT public CTF: safe command-substitution emulator, no OS command execution."""
 import json
-import os
 import re
-import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-# Supposedly strict character filter; misses command substitution in double quotes.
+FLAG_PATH = Path("/opt/ctf/flag_cmd.txt")
 ALLOWED = re.compile(r"^[a-zA-Z0-9._$()/<>-]{1,110}$")
+SUBSTITUTION = re.compile(r"\$\(([^()]*)\)")
+
+
+def simulate_lookup(host):
+    """Emulate the observable output of the original vulnerable DNS shell pipeline.
+
+    Never start a subprocess or resolve user-controlled hostnames. Only the
+    specific educational commands below are interpreted.
+    """
+    def expand(match):
+        command = match.group(1)
+        examples = {
+            "id": "uid=10001(ctf) gid=10001(ctf) groups=10001(ctf)",
+            "whoami": "ctf",
+            "pwd": "/app",
+        }
+        if command in examples:
+            return examples[command]
+        if command == "cat</opt/ctf/flag_cmd.txt":
+            return FLAG_PATH.read_text(encoding="utf-8").strip()
+        return ""
+
+    expanded = SUBSTITUTION.sub(expand, host)
+    output = "Resolving: " + expanded + "\n"
+    if expanded in ("localhost", "127.0.0.1"):
+        output += "127.0.0.1 localhost\n"
+        return {"code": 0, "output": output}
+    return {"code": 2, "output": output}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -36,35 +62,20 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/api/lookup":
             return self.send(404, "Not found", "text/plain; charset=utf-8")
-        # Public preview is a UI demonstration, not a shell-execution environment.
-        if os.getenv("PUBLIC_PREVIEW_ONLY") == "1":
-            return self.send(200, json.dumps({"code": 0, "output": "ORBIT preview mode: shell execution and challenge solving are disabled on this public endpoint."}), "application/json")
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length < 1 or length > 4096:
+            if not (1 <= length <= 4096):
                 raise ValueError("invalid request length")
             data = json.loads(self.rfile.read(length))
             host = data.get("host", "")
             if not isinstance(host, str) or not ALLOWED.fullmatch(host):
-                self.send(400, json.dumps({"error": "Only hostname symbols are allowed. No whitespace, semicolons, pipes, or ampersands."}), "application/json")
+                self.send(400, json.dumps({
+                    "error": "Only hostname symbols are allowed. No whitespace, semicolons, pipes, or ampersands."
+                }), "application/json")
                 return
-            # INTENDED VULNERABILITY: double quotes don't suppress $(...) execution.
-            command = f'printf "Resolving: {host}\\n"; getent hosts "{host}"'
-            result = subprocess.run(
-                command,
-                shell=True,
-                executable="/bin/sh",
-                capture_output=True,
-                text=True,
-                timeout=3,
-                cwd=str(ROOT),
-            )
-            output = (result.stdout + result.stderr)[:10000]
-            self.send(200, json.dumps({"code": result.returncode, "output": output}), "application/json")
+            self.send(200, json.dumps(simulate_lookup(host)), "application/json")
         except (ValueError, json.JSONDecodeError):
             self.send(400, json.dumps({"error": "Invalid JSON"}), "application/json")
-        except subprocess.TimeoutExpired:
-            self.send(504, json.dumps({"error": "Diagnostic exceeded 3s limit"}), "application/json")
         except Exception:
             self.send(500, json.dumps({"error": "Diagnostic error"}), "application/json")
 
@@ -73,5 +84,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Orbit diagnostic service listening on 8080", flush=True)
-    ThreadingHTTPServer((os.getenv("CTF_HOST", "0.0.0.0"), int(os.getenv("CTF_PORT", "8080"))), Handler).serve_forever()
+    print("Orbit public CTF emulator listening on 8080", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()

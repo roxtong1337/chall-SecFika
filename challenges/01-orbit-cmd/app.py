@@ -36,6 +36,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/api/lookup":
             return self.send(404, "Not found", "text/plain; charset=utf-8")
+        # Public preview is a UI demonstration, not a shell-execution environment.
+        if os.getenv("PUBLIC_PREVIEW_ONLY") == "1":
+            return self.send(200, json.dumps({"code": 0, "output": "ORBIT preview mode: shell execution and challenge solving are disabled on this public endpoint."}), "application/json")
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length < 1 or length > 4096:

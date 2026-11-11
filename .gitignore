@@ -1,0 +1,4 @@
+*.pyc
+__pycache__/
+.DS_Store
+challenges/02-papertrail-lfi/runtime/

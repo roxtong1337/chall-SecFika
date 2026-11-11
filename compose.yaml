@@ -1,0 +1,63 @@
+name: secfika-web-ctf
+
+services:
+  orbit:
+    build: ./challenges/01-orbit-cmd
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 128m
+    cpus: 0.5
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m
+    networks: [orbit_private]
+
+  papertrail:
+    build: ./challenges/02-papertrail-lfi
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 128m
+    cpus: 0.5
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m
+      - /app/runtime:rw,nosuid,nodev,size=8m,uid=10001,gid=10001,mode=0770
+    networks: [papertrail_private]
+
+  gateway:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    depends_on: [orbit, papertrail]
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 64m
+    cpus: 0.25
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=4m
+      - /var/cache/nginx:rw,nosuid,nodev,size=8m
+    ports:
+      - "127.0.0.1:8091:8091"
+      - "127.0.0.1:8092:8092"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks: [ingress, orbit_private, papertrail_private]
+
+networks:
+  ingress:
+    driver: bridge
+  orbit_private:
+    internal: true
+  papertrail_private:
+    internal: true

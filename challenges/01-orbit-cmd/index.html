@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORBIT / DNS Diagnostics</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><div class="brand"><span class="glyph">◉</span> ORBIT<span class="muted">/NETOPS</span></div><div class="header-right"><span class="dot"></span> INTERNAL TOOLING <span class="badge">build 1.7.2</span></div></header>
+<main><div class="breadcrumb">OPERATIONS <span>/</span> DIAGNOSTICS <span>/</span> RESOLVER</div>
+<section class="hero"><div class="eyebrow">NETWORK OBSERVABILITY SYSTEM // SYS-003</div><h1>DNS Resolver<span class="accent">.</span></h1><p>Diagnosa alamat host dari resolver internal. Tim engineering sudah menerapkan input validation agar command tetap aman.</p></section>
+<section class="panel"><div class="panel-heading"><span>01 / HOST LOOKUP</span><span class="small">diagnostic node: orbit-gw</span></div><form id="f"><label for="host">Hostname / IPv4</label><div class="input-row"><input id="host" name="host" value="127.0.0.1" autocomplete="off" spellcheck="false" maxlength="110" required><button type="submit">RUN LOOKUP <span>↗</span></button></div><p class="hint">Accepted: hostname symbols only. Special shell separators and whitespace are blocked.</p></form>
+<div class="terminal"><div class="terminal-top"><span>LIVE OUTPUT</span><span>console.log</span></div><pre id="out">$ ready for diagnostics<span class="caret">_</span></pre></div></section>
+<div class="footline"><span>ORBIT NETWORK DIAGNOSTICS · STATUS MONITOR</span><span>SECURITY POLICY · v1.7</span></div>
+</main>
+<script>
+const f=document.getElementById('f'),out=document.getElementById('out');
+f.addEventListener('submit',async e=>{e.preventDefault();out.textContent='Running diagnostic...';try{const r=await fetch('/api/lookup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({host:document.getElementById('host').value})});const j=await r.json();out.textContent=j.error??('exit code: '+j.code+'\n\n'+(j.output||'(no DNS result)'));}catch(e){out.textContent='Connection error: '+e.message;}});
+</script></body></html>

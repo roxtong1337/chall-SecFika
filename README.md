@@ -1,13 +1,14 @@
-# SecFika Web CTF — Dua Challenge RCE
+# SecFika Web CTF — Tiga Challenge
 
-Dua challenge Web CTF yang **sengaja rentan** untuk laboratorium pribadi dan pembelajaran:
+Tiga challenge Web CTF yang **sengaja rentan** untuk laboratorium pribadi dan pembelajaran:
 
 | No | Nama | Kategori | Level | Target lokal |
 |---|---|---|---|---|
 | 01 | ORBIT / DNS Diagnostics | Command Injection | Medium | http://127.0.0.1:8091 |
 | 02 | PAPERTRAIL / Incident Viewer | LFI → RCE (log poisoning) | Medium–Hard | http://127.0.0.1:8092 |
+| 03 | NIGHTDESK / Staff Access Portal | JWT Auth Bypass | Easy–Medium | Vercel (project terpisah) |
 
-Format flag: `SecFika{...}`. **Jangan bagikan folder `organizer/` dan source code ke peserta.**
+Format flag: `SecFika{...}`. NIGHTDESK dibuat khusus Vercel; dua challenge pertama memakai Docker. **Jangan bagikan folder `organizer/` dan source code ke peserta.**
 
 ## Syarat
 
@@ -78,3 +79,7 @@ Batas container: ORBIT 128 MiB, PAPERTRAIL 128 MiB, Nginx 64 MiB (total limit 32
 ## Dokumen penyelenggara
 
 Buka `organizer/SOLUTIONS.md` hanya untuk panitia: detail vulnerability, reproduksi dengan curl, dan flag.
+
+## NIGHTDESK di Vercel
+
+Challenge ketiga berlokasi di `challenges/03-nightdesk-jwt/`. Saat impor repo ke Vercel, atur **Root Directory** menjadi path tersebut dan **Framework Preset** menjadi **Other**. Lihat README dalam folder challenge untuk cara deploy, environment variables, dan pengujian. Solusi panitia: `organizer/NIGHTDESK_SOLUTION.md` (jangan dibagikan).
